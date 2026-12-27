@@ -1,0 +1,4 @@
+reference,supplier,category,cost_date,payment_date,amount
+SW-15,Licence provider,software,2027-01-08,2027-01-08,1200
+TR-7,Travel,other,2027-01-23,2027-01-23,800
+RV-18,ClearCheck,subcontractors,2027-01-20,2027-02-03,4000

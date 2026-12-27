@@ -1,0 +1,330 @@
+{
+  "leads": ["REPLACE_LEAD_GITHUB_USERNAME", "REPLACE_BACKUP_GITHUB_USERNAME"],
+  "tasks": [
+    {
+      "id": "T-001",
+      "title": "Repo live: ruleset, board, CI green, questions sent to client",
+      "lane": "L1",
+      "deps": [],
+      "spec": ["p03", "p28"],
+      "paths": ["docs/04-open-questions.md"],
+      "accept": "A test PR that edits another task folder is rejected by CI; open questions sent"
+    },
+    {
+      "id": "T-002",
+      "title": "Platform: sign-in, roles, audit log, idempotency",
+      "lane": "L1",
+      "deps": ["T-001"],
+      "spec": ["p03", "p04", "p28"],
+      "paths": [
+        "src/platform/**",
+        "src/db/client.ts",
+        "src/db/schema/platform.ts",
+        "src/app/(auth)/**",
+        "src/app/api/auth/**",
+        "drizzle/**",
+        "package.json",
+        "pnpm-lock.yaml"
+      ],
+      "accept": "Each role is enforced server-side; every write stores an audit row in the same transaction; a repeated idempotency key returns the first result",
+      "ask": ["Q4"]
+    },
+    {
+      "id": "T-003",
+      "title": "Phase 1 schema, migration and seed",
+      "lane": "L1",
+      "deps": ["T-002"],
+      "spec": ["p05", "p06", "p08", "p09", "p10", "p11", "p12"],
+      "paths": ["src/db/schema/projects.ts", "src/db/schema/costs.ts", "src/db/seed.ts", "drizzle/**"],
+      "accept": "Migration applies to an empty database; unique and check constraints from docs/02-architecture.md exist"
+    },
+    {
+      "id": "T-004",
+      "title": "App shell, navigation and shared UI controls",
+      "lane": "L5",
+      "deps": ["T-001"],
+      "spec": ["p03"],
+      "paths": [
+        "src/app/layout.tsx",
+        "src/app/globals.css",
+        "src/app/page.tsx",
+        "src/app/company/layout.tsx",
+        "src/app/projects/[code]/layout.tsx",
+        "src/ui/**"
+      ],
+      "accept": "Keyboard usable; status shown with words; unsaved-changes prompt; error banner with Retry"
+    },
+    {
+      "id": "T-201",
+      "title": "Cash rules as pure functions (start early)",
+      "lane": "L4",
+      "deps": ["T-001"],
+      "spec": ["p15", "p17", "p18", "p19"],
+      "paths": ["src/modules/cash/rules/**"],
+      "accept": "Unit tests give 55000 close, 50000/67000/72000 forecast and 45000 late-payment preview"
+    },
+    {
+      "id": "T-301",
+      "title": "Document rules as pure functions (start early)",
+      "lane": "L5",
+      "deps": ["T-001"],
+      "spec": ["p21", "p22", "p25", "p26"],
+      "paths": ["src/modules/documents/rules/**"],
+      "accept": "Unit tests: reserve 4000 once, part billing 1500+2500, match 7000+5000, no over-allocation"
+    },
+    {
+      "id": "T-101",
+      "title": "Project list, search and drafts",
+      "lane": "L2",
+      "deps": ["T-003", "T-004"],
+      "spec": ["p04"],
+      "paths": ["src/modules/projects/list/**", "src/app/projects/page.tsx"],
+      "accept": "p04 CHECK"
+    },
+    {
+      "id": "T-102",
+      "title": "Project details form and budget split",
+      "lane": "L2",
+      "deps": ["T-101"],
+      "spec": ["p05"],
+      "paths": ["src/modules/projects/details/**", "src/app/projects/new/details/**"],
+      "accept": "p05 CHECK; Next disabled while split is short"
+    },
+    {
+      "id": "T-103",
+      "title": "Milestone setup, submit and activation",
+      "lane": "L2",
+      "deps": ["T-102"],
+      "spec": ["p06"],
+      "paths": ["src/modules/projects/setup/**", "src/app/projects/new/milestones/**"],
+      "accept": "p06 CHECK; activation blocked unless rows equal fee",
+      "ask": ["Q6"]
+    },
+    {
+      "id": "T-104",
+      "title": "Staff rates and timesheet import",
+      "lane": "L3",
+      "deps": ["T-003", "T-004"],
+      "spec": ["p08"],
+      "paths": ["src/modules/costs/time/**", "src/app/projects/[code]/time/**"],
+      "accept": "p08 CHECK: 60 approved, 4 pending, 8000; refresh twice changes nothing",
+      "ask": ["Q3"]
+    },
+    {
+      "id": "T-111",
+      "title": "Evidence file storage",
+      "lane": "L5",
+      "deps": ["T-003"],
+      "spec": ["p09", "p10", "p12"],
+      "paths": ["src/platform/storage/**", "src/db/schema/files.ts", "drizzle/**"],
+      "accept": "Type and size checked; download re-checks permission; files are never overwritten"
+    },
+    {
+      "id": "T-105",
+      "title": "Software and travel costs with approval",
+      "lane": "L3",
+      "deps": ["T-104", "T-111"],
+      "spec": ["p09"],
+      "paths": ["src/modules/costs/expenses/**", "src/app/projects/[code]/costs/**"],
+      "accept": "p09 CHECK; approve twice posts once",
+      "ask": ["Q11"]
+    },
+    {
+      "id": "T-106",
+      "title": "Subcontractor bills and corrections",
+      "lane": "L3",
+      "deps": ["T-105"],
+      "spec": ["p10"],
+      "paths": ["src/modules/costs/bills/**", "src/app/projects/[code]/costs/**"],
+      "accept": "p10 CHECK; duplicate supplier+reference blocked"
+    },
+    {
+      "id": "T-107",
+      "title": "Project summary and PDF download",
+      "lane": "L3",
+      "deps": ["T-103", "T-106"],
+      "spec": ["p07"],
+      "paths": [
+        "src/modules/costs/summary/**",
+        "src/app/projects/[code]/page.tsx",
+        "src/app/projects/[code]/download/**"
+      ],
+      "accept": "p07 CHECK; 41000 shows 1000 over; zero limit shows Percentage unavailable",
+      "ask": ["Q7"]
+    },
+    {
+      "id": "T-108",
+      "title": "Budget versions and change requests",
+      "lane": "L2",
+      "deps": ["T-107"],
+      "spec": ["p11"],
+      "paths": ["src/modules/projects/budget/**", "src/modules/costs/budget/**", "src/app/projects/[code]/budget/**"],
+      "accept": "p11 CHECK; earlier as-of dates use earlier version"
+    },
+    {
+      "id": "T-109",
+      "title": "Milestone acceptance, hold and changes",
+      "lane": "L2",
+      "deps": ["T-103", "T-111"],
+      "spec": ["p12"],
+      "paths": ["src/modules/projects/progress/**", "src/app/projects/[code]/milestones/**"],
+      "accept": "p12 CHECK"
+    },
+    {
+      "id": "T-110",
+      "title": "Admin: clients, suppliers, users",
+      "lane": "L1",
+      "deps": ["T-003", "T-004"],
+      "spec": ["p03", "p04"],
+      "paths": ["src/modules/projects/admin/**", "src/modules/costs/suppliers/**", "src/app/admin/**"],
+      "accept": "Finance only; used records can be deactivated, not deleted",
+      "ask": ["Q8"]
+    },
+    {
+      "id": "T-112",
+      "title": "GATE Phase 1: end-to-end test",
+      "lane": "L5",
+      "deps": ["T-101", "T-102", "T-103", "T-104", "T-105", "T-106", "T-107", "T-108", "T-109", "T-110", "T-111"],
+      "spec": ["p07", "p12", "p28"],
+      "paths": ["tests/e2e/phase1/**", "playwright.config.ts"],
+      "accept": "Fresh database: 40000 budget, 60 h, 14000 cost, 26000 left, every figure traceable"
+    },
+    {
+      "id": "T-200",
+      "title": "Phase 2 schema and migration",
+      "lane": "L1",
+      "deps": ["T-112", "T-201"],
+      "spec": ["p13", "p15", "p16", "p17", "p18"],
+      "paths": ["src/db/schema/cash.ts", "drizzle/**"],
+      "accept": "Bank reference unique per account; one company payment per month and kind"
+    },
+    {
+      "id": "T-202",
+      "title": "Bank statement import",
+      "lane": "L4",
+      "deps": ["T-200"],
+      "spec": ["p15"],
+      "paths": ["src/modules/cash/import/**", "src/app/company/statements/**"],
+      "accept": "p15 CHECK",
+      "ask": ["Q13"]
+    },
+    {
+      "id": "T-203",
+      "title": "Company actuals",
+      "lane": "L4",
+      "deps": ["T-202"],
+      "spec": ["p14"],
+      "paths": ["src/modules/cash/actuals/**", "src/app/company/actuals/**"],
+      "accept": "p14 CHECK; director sees totals only",
+      "ask": ["Q5"]
+    },
+    {
+      "id": "T-204",
+      "title": "Bank review, linking and splits",
+      "lane": "L3",
+      "deps": ["T-202"],
+      "spec": ["p16"],
+      "paths": ["src/modules/cash/review/**", "src/app/company/review/**"],
+      "accept": "p16 CHECK"
+    },
+    {
+      "id": "T-205",
+      "title": "Month close, reopen and history",
+      "lane": "L4",
+      "deps": ["T-203", "T-204"],
+      "spec": ["p17"],
+      "paths": ["src/modules/cash/close/**", "src/app/company/close/**"],
+      "accept": "p17 CHECK; 0.01 difference blocks close",
+      "ask": ["Q12"]
+    },
+    {
+      "id": "T-206",
+      "title": "Project cash plan",
+      "lane": "L2",
+      "deps": ["T-200"],
+      "spec": ["p13"],
+      "paths": ["src/modules/cash/plan/**", "src/app/projects/[code]/cash-plan/**"],
+      "accept": "p13 CHECK",
+      "ask": ["Q15"]
+    },
+    {
+      "id": "T-207",
+      "title": "Company forecast and payment dates",
+      "lane": "L2",
+      "deps": ["T-205", "T-206"],
+      "spec": ["p18", "p19"],
+      "paths": ["src/modules/cash/forecast/**", "src/app/company/forecast/**"],
+      "accept": "p18 and p19 CHECK"
+    },
+    {
+      "id": "T-208",
+      "title": "GATE Phase 2: end-to-end test",
+      "lane": "L5",
+      "deps": ["T-207"],
+      "spec": ["p14", "p19", "p28"],
+      "paths": ["tests/e2e/phase2/**"],
+      "accept": "55000 verified; 50000/67000/72000 traceable; discard preview restores"
+    },
+    {
+      "id": "T-300",
+      "title": "Phase 3 schema and migration",
+      "lane": "L1",
+      "deps": ["T-208", "T-301"],
+      "spec": ["p20", "p21", "p23", "p24", "p25"],
+      "paths": ["src/db/schema/documents.ts", "drizzle/**"],
+      "accept": "Document numbers unique; issued rows cannot be updated"
+    },
+    {
+      "id": "T-302",
+      "title": "Service orders: draft, approve, issue",
+      "lane": "L5",
+      "deps": ["T-300"],
+      "spec": ["p20", "p21"],
+      "paths": [
+        "src/modules/documents/orders/**",
+        "src/modules/costs/commitments/**",
+        "src/app/projects/[code]/documents/orders/**"
+      ],
+      "accept": "p20 and p21 CHECK; issue twice gives one SO-001",
+      "ask": ["Q9", "Q10"]
+    },
+    {
+      "id": "T-303",
+      "title": "Supplier settlement",
+      "lane": "L3",
+      "deps": ["T-302"],
+      "spec": ["p22"],
+      "paths": ["src/modules/documents/settlement/**", "src/app/projects/[code]/documents/settlement/**"],
+      "accept": "p22 CHECK; no transient double count",
+      "ask": ["Q9"]
+    },
+    {
+      "id": "T-304",
+      "title": "Client invoices: draft, issue, PDF, e-invoice port",
+      "lane": "L5",
+      "deps": ["T-300"],
+      "spec": ["p23", "p24"],
+      "paths": ["src/modules/documents/invoices/**", "src/app/projects/[code]/documents/invoices/**"],
+      "accept": "p23 and p24 CHECK",
+      "ask": ["Q1", "Q2", "Q10"]
+    },
+    {
+      "id": "T-305",
+      "title": "Receipt matching, history, credits",
+      "lane": "L4",
+      "deps": ["T-304"],
+      "spec": ["p25", "p26"],
+      "paths": ["src/modules/documents/matching/**", "src/app/company/match/**"],
+      "accept": "p25 and p26 CHECK"
+    },
+    {
+      "id": "T-306",
+      "title": "GATE Phase 3: February close and final check",
+      "lane": "L2",
+      "deps": ["T-303", "T-305"],
+      "spec": ["p27", "p28"],
+      "paths": ["tests/e2e/phase3/**"],
+      "accept": "50000 February close; SO-001 to F1 and INV-001 to F2,F4; repeats create nothing"
+    }
+  ]
+}

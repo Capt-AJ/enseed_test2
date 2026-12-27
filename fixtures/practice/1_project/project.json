@@ -1,0 +1,12 @@
+{
+  "code": "P-101",
+  "name": "Water line study",
+  "client": "Harbour Water",
+  "manager": "Maya",
+  "start": "2027-01-01",
+  "finish": "2027-03-26",
+  "fee": "60000",
+  "termsDays": 14,
+  "hoursLimit": "200",
+  "budget": { "total": "40000", "labour": "24000", "software": "4000", "subcontractors": "10000", "other": "2000" }
+}

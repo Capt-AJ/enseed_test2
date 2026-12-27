@@ -1,0 +1,6 @@
+# Supply-chain safety: ignore releases younger than 14 days.
+minimumReleaseAge: 20160
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+savePrefix: ""

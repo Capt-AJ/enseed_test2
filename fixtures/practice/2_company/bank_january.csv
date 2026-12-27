@@ -1,0 +1,6 @@
+bank_id,booking_date,description,signed_amount
+J1,2027-01-04,Owner funding,20000.00
+J2,2027-01-08,Software,-1200.00
+J3,2027-01-12,Office rent,-3000.00
+J4,2027-01-23,Travel,-800.00
+J5,2027-01-28,Payroll,-10000.00

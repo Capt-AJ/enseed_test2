@@ -1,0 +1,16 @@
+# Replace both handles. Two owners, so neither has to approve their own change.
+/.github/            @REPLACE_LEAD @REPLACE_BACKUP
+/.claude/            @REPLACE_LEAD @REPLACE_BACKUP
+/.githooks/          @REPLACE_LEAD @REPLACE_BACKUP
+/scripts/            @REPLACE_LEAD @REPLACE_BACKUP
+/tasks/              @REPLACE_LEAD @REPLACE_BACKUP
+/fixtures/           @REPLACE_LEAD @REPLACE_BACKUP
+/tests/acceptance/   @REPLACE_LEAD @REPLACE_BACKUP
+/docs/spec/          @REPLACE_LEAD @REPLACE_BACKUP
+/src/db/             @REPLACE_LEAD @REPLACE_BACKUP
+/src/platform/       @REPLACE_LEAD @REPLACE_BACKUP
+/drizzle/            @REPLACE_LEAD @REPLACE_BACKUP
+/package.json        @REPLACE_LEAD @REPLACE_BACKUP
+/pnpm-lock.yaml      @REPLACE_LEAD @REPLACE_BACKUP
+/AGENTS.md           @REPLACE_LEAD @REPLACE_BACKUP
+/NON_NEGOTIABLES.md  @REPLACE_LEAD @REPLACE_BACKUP
