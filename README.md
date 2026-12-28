@@ -66,3 +66,8 @@ team until it merges, so it cannot lock anything. Read it with `pnpm board`; nev
 
 Claude Code: update to the latest version, accept the folder trust prompt, check `/hooks` lists two hooks.
 Shell commands can still write files past the edit hook; the commit check and CI catch those.
+
+
+
+
+test
