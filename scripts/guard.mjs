@@ -24,6 +24,8 @@ export const PROTECTED = [
   'scripts/**',
   'tasks/**',
   'docs/spec/**',
+  'docs/05-access.md',
+  'tests/tooling/**',
   'docs/source/**',
   'fixtures/**',
   'tests/acceptance/**',
@@ -185,6 +187,17 @@ function runStaged() {
   if (problems.length) fail(problems);
 }
 
+export function claimProblem(board, task, actor, branch, sha, merged = []) {
+  const claim = board.claims[task.id];
+  if (!actor || claim?.who !== actor || claim.branch !== branch) return 'PR author or branch differs from claim';
+  if (!sha || claim.sha !== sha) return 'repeat task finish for this commit';
+  if (task.mergeAfter && !merged.includes(task.mergeAfter)) return 'previous phase gate has not merged';
+  if (claim.state !== 'review') return 'run pnpm task finish before review';
+  if (board.done.includes(task.id) || !task.deps.every((d) => board.done.includes(d)))
+    return 'invalid task dependency state';
+  return null;
+}
+
 function runCi(baseRef) {
   const { HEAD_REF: branch = '', ACTOR = '', PR_TITLE = '' } = process.env;
   const tasks = loadTasks(process.cwd(), baseRef);
@@ -201,6 +214,16 @@ function runCi(baseRef) {
   if (!id && !branch.startsWith('lead/')) fail([`branch "${branch}" must be task/T-xxx-name or lead/name`]);
   if (id && !PR_TITLE.startsWith(`${id}: `))
     fail([`PR title must start with "${id}: " (the board uses it to unlock dependants)`]);
+  if (id) {
+    const task = tasks.tasks.find((t) => t.id === id);
+    if (!task) fail(['unknown task']);
+    const board = JSON.parse(git(['show', 'origin/board:board.json']));
+    const merged = git(['log', '--first-parent', '--format=%s', baseRef])
+      .split('\n')
+      .map((s) => s.split(': ')[0]);
+    const problem = claimProblem(board, task, ACTOR, branch, process.env.PR_SHA, merged);
+    if (problem) fail([problem]);
+  }
   const problems = checkChanges(git([...range, '--name-status']), git([...range, '-U0']), branch, tasks);
   if (problems.length) fail(problems);
   console.log('scope guard: ok');

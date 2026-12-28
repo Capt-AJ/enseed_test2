@@ -4,9 +4,14 @@ Read in this order: `NON_NEGOTIABLES.md`, `docs/01-how-we-think.md`, `docs/02-ar
 `docs/03-team-plan.md`, `docs/04-open-questions.md`.
 
 This kit is the operating system for the build plus a small tested skeleton. The product features are NOT
-built yet: they are the 32 tasks in `tasks/tasks.json`.
+built yet: they are the 33 tasks in `tasks/tasks.json`.
 
 ## Lead: one-time setup (do in this order)
+
+For this existing clone skip repository creation, initial commit and remote setup.
+Install GitHub CLI and authenticate with gh auth login before board initialization.
+Read [access decisions](docs/05-access.md) and [developer handoffs](docs/03-team-plan.md).
+Stage 1 is local preparation only. Wait for lead clearance before claiming work.
 
 1. Put two real GitHub handles in `.github/CODEOWNERS` and `tasks/tasks.json` ("leads").
 2. Create a PRIVATE repo in a GitHub organisation on the **Team** plan (on Free, private-repo rules are not enforced).
@@ -19,7 +24,7 @@ built yet: they are the 32 tasks in `tasks/tasks.json`.
    pnpm task init        # creates the shared `board` branch
    ```
 4. GitHub > Settings > Rules > Rulesets > Import `.github/main-ruleset.json`. Allow only squash merge,
-   with "pull request title" as the commit title. Do not protect the `board` branch.
+   with "pull request title" as the commit title. Allow ordinary board updates by trusted writers only. Block deletion and force pushes.
 5. Prove it works before anyone codes: push straight to main (must fail), and open a PR from
    `task/T-001-x` that edits `src/platform/money.ts` (CI must be red).
 
@@ -32,7 +37,7 @@ Install Node 24, Git (Git for Windows on Windows), Docker, pnpm (`npm i -g pnpm@
 
 ```
 git clone <repo-url> && cd <repo>
-git config user.name "Your Unique Name"   # claims are recorded under this name
+gh auth login                      # board uses your GitHub login
 pnpm install && cp .env.example .env
 pnpm db:up && pnpm verify
 ```

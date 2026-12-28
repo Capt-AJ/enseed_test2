@@ -5,7 +5,7 @@ Break one and the PR is closed. No exceptions, no "just this once", no deadline 
 
 ## Teamwork
 
-1. [M] No code without a claimed task. One active task per person.
+1. [M] Claim before coding. One active task per person in the board CLI. CI checks review owner and branch. [R] Recheck current claims and prerequisites at merge. Direct board writers are trusted.
 2. [M] Change only your task's paths. Protected files change only on `lead/` branches.
 3. [M] Never push to main. Every change is a PR with green CI and one human approval.
 4. [M] Never force push, rebase shared work, skip hooks or delete tests.
@@ -25,7 +25,7 @@ Break one and the PR is closed. No exceptions, no "just this once", no deadline 
 15. [R] Every change stores who, when, why and version, in the same transaction.
 16. [R] Permission is checked on the server for lists, details, direct links and downloads.
 17. [R] Never hide a negative as zero, force a balance to agree, or guess a missing date or amount.
-18. [M] No secrets in git. [R] No real client, bank or payroll data in the repo, tests or AI chats.
+18. [M] CI scans for known secret patterns. [R] No secrets in git. [R] No real client, bank or payroll data in the repo, tests or AI chats.
 
 ## Quality
 

@@ -6,7 +6,7 @@ Stack: TypeScript strict, Next.js App Router, PostgreSQL + Drizzle, Zod, decimal
 ## Session protocol (mandatory, in order)
 
 1. `pnpm task brief`. No task? `pnpm task next`, then `pnpm task start T-xxx`. No claim = no code.
-2. Read ONLY: the brief, the `docs/spec/pNN.md` files it names, and the AGENTS.md of the module you edit.
+2. Read ONLY: the brief, docs/05-access.md, the `docs/spec/pNN.md` files it names, and the AGENTS.md of the module you edit.
 3. Plan in 10 lines or fewer and get your human's OK. Write the failing test from the spec numbers first.
 4. Edit ONLY the paths in the brief. Need anything else: `pnpm task request "..."` and stop that part.
 5. Commit small (`T-xxx: what changed`). Before you stop for ANY reason:
@@ -42,3 +42,11 @@ No barrel `index.ts` files: they are merge-conflict magnets.
 One task per chat; clear the chat between tasks. Do not open docs/source/*.pdf or scan the repo.
 Search before reading; read line ranges. Run the one test you need; show only failures.
 Open a screen image (docs/spec/screens) only while building that screen's UI.
+
+## Astra review
+
+Read docs/05-access.md with the task brief. Astra owns decomposition and AI acceptance.
+Delegate bounded, independent checks and routine implementation to smaller models inside the same claim.
+Never delegate access policy, accounting judgments or merge authority. Return changed paths, CHECK results
+and unresolved risks to Astra. Astra rejects scope creep, missing evidence or unsafe decisions.
+A human approves the plan and independently reviews the PR. No automated merges.

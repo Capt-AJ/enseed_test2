@@ -39,3 +39,9 @@ describe('task graph', () => {
     expect(clashes).toEqual([]);
   });
 });
+
+it('opens five independent starts after setup and joins pricing before import', () => {
+  const starts = tasks.filter((t) => t.deps.join() === 'T-001').map((t) => t.id);
+  expect(starts.sort()).toEqual(['T-002', 'T-004', 'T-113', 'T-201', 'T-301']);
+  expect(byId.get('T-104')?.deps).toContain('T-113');
+});

@@ -1,21 +1,32 @@
-# Team plan for five
+# Five-developer launch and handoffs
 
-## Lanes (a default; anyone may claim any ready task)
-| Lane | Person | Owns first | Then |
+Stage 1 prepares the repository. No feature work until Stage 2 clearance and T-001 merge.
+Lanes indicate first responsibility. A reassignment still requires a valid board claim.
+
+| Developer | First claim | Deliverable and boundary | Next eligible work |
 |---|---|---|---|
-| L1 | Tech lead | repo, platform, schema, admin | reviews, Phase 2-3 schema |
-| L2 | Dev 2 | projects, budgets, milestones | cash plan, forecast |
-| L3 | Dev 3 | time, costs, bills, summary | bank review, supplier settlement |
-| L4 | Dev 4 | cash rules (pure, from day one) | import, actuals, close, matching |
-| L5 | Dev 5 | app shell, document rules, storage, gates | orders, invoices |
+| D1 lead | T-002 | Entra, access, audit and retry contracts. Own shared schema changes. | T-003 then T-110, T-200, T-300 |
+| D2 projects | T-004 | Layouts and shared controls. Publish component usage for D3 and D5. | T-101 through T-103, T-109, T-108, T-206, T-207, T-306 |
+| D3 costs | T-113 | Pure pricing under costs/rules. No imports from storage or UI. | T-104 through T-107, T-204, T-303 |
+| D4 cash | T-201 | Pure cash calculations only. Verify January and forecast examples. | T-202, T-203, T-205, T-305 |
+| D5 documents | T-301 | Pure reservation, billing and allocation rules only. | T-111, T-112, T-208, T-302, T-304 |
 
-Appoint one backup lead. The lead reviews protected paths and should build less than the others.
+## Stage 2 clearance
 
-## Order
-- Wave 0: T-001, T-002, T-003, T-004, with T-201 and T-301 in parallel. Until T-001 merges only one person
-  can claim, so do it together in the first sitting.
-- Wave 1: T-101..T-111, then gate T-112. Wave 2: T-200..T-207, gate T-208. Wave 3: T-300..T-305, gate T-306.
-- Schema and `drizzle/**` changes are serial by design: two migration authors at once always collide.
+1. Name two leads in both existing configuration files. Verify private repository settings, CODEOWNERS, required verify check, squash titles and independent approval. Bootstrap shared changes through reviewed lead setup. Placeholder handles cannot approve lead PRs.
+2. Each developer uses a separate clone, Node 24, pinned pnpm, Docker and authenticated GitHub CLI. Follow README setup. Confirm a clean verification run.
+3. Initialize the board once. Rehearse conflicting claims, wrong owner and path rejection, forbidden force release, secret detection and a missing gate in an isolated test repository. Reconcile any old display-name claims before switching identities.
+4. Lead owns T-001 alone. Record remaining client questions and obtain authorization before sending them. Confirm five ready tasks after merge. Human lead authorizes kickoff after Astra review.
+
+## Execution
+
+Each developer runs pnpm task next, then pnpm task start with their ID. Read the brief, module rules and access policy. Get approval for a short plan, write the failing CHECK first and stay inside the task paths. Use pnpm task note for interruptions and pnpm task finish before the PR. Include inputs, outputs, tests and outstanding decisions in the handoff.
+
+D1 serializes migrations. T-003 follows T-002. T-101 needs schema and shell. T-104 also needs T-113. T-111 needs only schema. T-201 and T-301 may start early but stay in review until T-112 and T-208 respectively under rule 20. Finish frees the active slot. CI requires the earlier gate on main. After the gate merges, merge origin/main and repeat finish for the new commit. Re-run CI if a push triggered checks before the board update. Close open PRs before releasing a review claim. Reviewers must recheck live board ownership immediately before merge because a board update alone does not invalidate green checks. Never branch dependent work from unmerged code.
+
+If blocked, request the missing contract immediately, continue independent checks, then review another PR or prepare fictional test cases without editing outside scope. Hand off or release unfinished work before switching. A lead can assign a new scoped task if the ready list is empty. The board remains authoritative.
+
+At T-112 configure Playwright webServer and fresh fictional test data. Gate suites must isolate their data and run on Chromium against the disposable CI database. T-208 and T-306 rerun earlier phases. Compare page 28 with the original practice pack when supplied. Document any remaining fixture assumptions.
 
 ## Rhythm
 Daily 10 minutes: `pnpm board`, unblock, answer requests (`pnpm task resolve <n>`).
