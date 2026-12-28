@@ -29,19 +29,30 @@ const argv = process.argv.slice(2);
 const session = argv.includes('--session');
 const force = argv.includes('--force');
 const [command = 'show', ...rest] = argv.filter((a) => !a.startsWith('--'));
-const me = tryGit('config', 'user.name') || die('set your name: git config user.name "Your Name"');
+function identity() {
+  if (['show', 'next', 'brief'].includes(command)) return '';
+  try {
+    return execFileSync('gh', ['api', '--hostname', 'github.com', 'user', '--jq', '.login'], {
+      encoding: 'utf8',
+    }).trim();
+  } catch {
+    return die('authenticate GitHub CLI with gh auth login before changing the board');
+  }
+}
+const me = identity();
 const STALE_HOURS = 48;
 
 function fetch() {
   const main = tryGit('fetch', '-q', 'origin', 'main');
   const board = tryGit('fetch', '-q', 'origin', '+refs/heads/board:refs/remotes/origin/board');
+  if (main !== null) tasks = loadTasks(process.cwd());
   return main !== null && board !== null;
 }
-const read = () => {
-  const raw = tryGit('show', 'origin/board:board.json');
+const read = (ref = 'origin/board') => {
+  const raw = tryGit('show', `${ref}:board.json`);
   return raw ? JSON.parse(raw) : null;
 };
-const tasks = loadTasks(process.cwd());
+let tasks = loadTasks(process.cwd());
 const byId = (id) => tasks.tasks.find((t) => t.id === id) ?? die(`unknown task ${id}`);
 const done = (s, id) => s.done.includes(id);
 const ready = (s) =>
@@ -114,10 +125,11 @@ function write(state, parent, message) {
 function update(message, change) {
   for (let attempt = 0; attempt < 6; attempt++) {
     if (!fetch()) die('cannot reach origin (or board not initialised: lead runs "pnpm task init")');
-    const state = syncMerged(read() ?? die('no board yet: lead runs "pnpm task init"'));
+    const parent = git(['rev-parse', 'origin/board']);
+    const state = syncMerged(read(parent) ?? die('no board yet: lead runs "pnpm task init"'));
     change(state); // may die() with a reason
     try {
-      write(state, git(['rev-parse', 'origin/board']), message);
+      write(state, parent, message);
       return state;
     } catch (error) {
       if (!/rejected|non-fast-forward|fetch first|cannot lock ref|failed to update/i.test(String(error.stderr)))
@@ -148,10 +160,12 @@ function brief(state, id) {
   const notes = state.handoffs.filter((h) => h.id === id || t.deps.includes(h.id)).slice(0, 3);
   return [
     `TASK ${t.id}: ${t.title}  (claimed by ${state.claims[id]?.who ?? 'nobody'})`,
-    `Read only: ${t.spec.map((p) => `docs/spec/${p}.md`).join(' ')}`,
+    `Read only: docs/05-access.md ${t.spec.map((p) => `docs/spec/${p}.md`).join(' ')}`,
     `You may edit: ${t.paths.join(' ')}  docs/decisions/${t.id}-*.md`,
     `Accept when: ${t.accept}`,
-    ...(t.ask ? [`STOP: confirm these answers first (docs/04-open-questions.md): ${t.ask.join(', ')}`] : []),
+    ...(t.ask
+      ? [`Use approved defaults and respect live-use holds (docs/04-open-questions.md): ${t.ask.join(', ')}`]
+      : []),
     ...notes.map((h) => `Handoff ${h.id} (${h.who}): done=${h.done} | next=${h.next} | watch=${h.watch}`),
     'Rules: AGENTS.md. Before you stop: commit, then pnpm task note "done" "next" "watch".',
   ].join('\n');
@@ -199,6 +213,7 @@ switch (command) {
     break;
   }
   case 'start': {
+    if (!fetch()) die('cannot refresh task definitions');
     const t = byId(rest[0]);
     if (git(['status', '--porcelain'])) die('commit your current work first');
     const slug = t.title
@@ -210,6 +225,7 @@ switch (command) {
     const s = update(`${t.id}: claimed by ${me}`, (st) => {
       if (done(st, t.id)) die(`${t.id} is already done`);
       const held = st.claims[t.id];
+      if (held?.state === 'review') die('already in review. Switch to the branch and repeat finish for revisions');
       if (held && held.who !== me) die(`${t.id} is claimed by ${held.who}`);
       const other = Object.entries(st.claims).find(([id, c]) => id !== t.id && c.who === me && c.state === 'active');
       if (other) die(`finish or release ${other[0]} first (one active task per person)`);
@@ -247,7 +263,7 @@ switch (command) {
     }
     git(['push', '-q', '-u', 'origin', 'HEAD']);
     update(`${id}: ready for review`, (s) => {
-      Object.assign(mine(s, id), { updated: now(), state: 'review' });
+      Object.assign(mine(s, id), { updated: now(), state: 'review', sha: git(['rev-parse', 'HEAD']) });
       addHandoff(s, id, n);
     });
     console.log(`Pushed. Open a PR titled "${id}: ${byId(id).title}".`);
@@ -258,7 +274,14 @@ switch (command) {
     if (!id || !why.length) die('usage: pnpm task release T-xxx "reason" [--force]');
     update(`${id}: released by ${me}`, (s) => {
       const c = s.claims[id] ?? die(`${id} is not claimed`);
+      if (force && !tasks.leads.includes(me)) die('only a configured lead may force release');
       if (c.who !== me && !force) die(`${id} belongs to ${c.who}; ask them. A lead may add --force`);
+      if (c.state === 'review') {
+        const open = execFileSync('gh', ['pr', 'list', '--head', c.branch, '--state', 'open', '--json', 'number'], {
+          encoding: 'utf8',
+        });
+        if (JSON.parse(open).length) die('close the open PR before releasing a review claim');
+      }
       delete s.claims[id];
       addHandoff(s, id, { done: 'released', next: why.join(' '), watch: c.branch });
     });

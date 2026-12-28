@@ -5,7 +5,7 @@
 |---|---|---|
 | One modular monolith, Next.js + TypeScript | one language, one deploy, transactions across money records | microservices; separate API + SPA |
 | PostgreSQL + Drizzle | constraints and row locks carry the invariants; SQL stays visible | document DB; spreadsheet backend |
-| Better Auth + company OIDC | no passwords of our own | hand-written auth |
+| Better Auth + single-tenant Microsoft Entra OIDC | no passwords of our own | hand-written auth |
 | decimal.js + numeric(19,4) | exact | floats |
 | @react-pdf/renderer | PDFs without a headless browser | Puppeteer |
 | Vitest + Playwright, Biome, dependency-cruiser | fast checks AI can run cheaply | unchecked conventions |

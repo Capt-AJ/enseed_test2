@@ -26,8 +26,7 @@
         "package.json",
         "pnpm-lock.yaml"
       ],
-      "accept": "Each role is enforced server-side; every write stores an audit row in the same transaction; a repeated idempotency key returns the first result",
-      "ask": ["Q4"]
+      "accept": "Single-tenant Microsoft Entra ID. Enforce docs/05-access.md server-side; every write stores an audit row in the same transaction; a repeated idempotency key returns the first result"
     },
     {
       "id": "T-003",
@@ -41,7 +40,7 @@
     {
       "id": "T-004",
       "title": "App shell, navigation and shared UI controls",
-      "lane": "L5",
+      "lane": "L2",
       "deps": ["T-001"],
       "spec": ["p03"],
       "paths": [
@@ -56,6 +55,7 @@
     },
     {
       "id": "T-201",
+      "mergeAfter": "T-112",
       "title": "Cash rules as pure functions (start early)",
       "lane": "L4",
       "deps": ["T-001"],
@@ -65,6 +65,7 @@
     },
     {
       "id": "T-301",
+      "mergeAfter": "T-208",
       "title": "Document rules as pure functions (start early)",
       "lane": "L5",
       "deps": ["T-001"],
@@ -101,13 +102,22 @@
       "ask": ["Q6"]
     },
     {
+      "id": "T-113",
+      "title": "Pure timesheet pricing and approval rules",
+      "lane": "L3",
+      "deps": ["T-001"],
+      "spec": ["p08", "p28"],
+      "paths": ["src/modules/costs/rules/**"],
+      "accept": "60 approved hours, 4 pending, AED 8000. Test effective rates, missing rates, duplicate refresh and approved corrections. No IO."
+    },
+    {
       "id": "T-104",
       "title": "Staff rates and timesheet import",
       "lane": "L3",
-      "deps": ["T-003", "T-004"],
+      "deps": ["T-003", "T-004", "T-113"],
       "spec": ["p08"],
       "paths": ["src/modules/costs/time/**", "src/app/projects/[code]/time/**"],
-      "accept": "p08 CHECK: 60 approved, 4 pending, 8000; refresh twice changes nothing",
+      "accept": "Use T-113 rules with CSV adapter. p08 CHECK: 60 approved, 4 pending, 8000; refresh twice changes nothing",
       "ask": ["Q3"]
     },
     {
@@ -126,8 +136,7 @@
       "deps": ["T-104", "T-111"],
       "spec": ["p09"],
       "paths": ["src/modules/costs/expenses/**", "src/app/projects/[code]/costs/**"],
-      "accept": "p09 CHECK; approve twice posts once",
-      "ask": ["Q11"]
+      "accept": "p09 CHECK; approve twice posts once. Test director-only self-approval with permission, reason and audit."
     },
     {
       "id": "T-106",
@@ -305,7 +314,7 @@
       "deps": ["T-300"],
       "spec": ["p23", "p24"],
       "paths": ["src/modules/documents/invoices/**", "src/app/projects/[code]/documents/invoices/**"],
-      "accept": "p23 and p24 CHECK",
+      "accept": "ENSEED issues official invoices. Require Q1 and Q2 sign-off before live issuance. p23 and p24 CHECK",
       "ask": ["Q1", "Q2", "Q10"]
     },
     {

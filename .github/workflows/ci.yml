@@ -12,10 +12,28 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: enseed
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: enseed_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U enseed -d enseed_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          persist-credentials: false
+      - name: Scan checkout history for secrets
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            zricethezav/gitleaks:v8.24.2 git --redact --log-opts="--all" .
       - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v6
         with:
@@ -27,6 +45,7 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           BASE_REF: ${{ github.base_ref }}
           ACTOR: ${{ github.event.pull_request.user.login }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           git show "origin/$BASE_REF:scripts/guard.mjs" > "$RUNNER_TEMP/guard.mjs"
@@ -34,3 +53,25 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
       - run: pnpm build
+      - name: Run all available phase gates and require the proposed gate
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          DATABASE_URL: postgres://enseed:test@localhost:5432/enseed_test
+        run: |
+          set -euo pipefail
+          required=0
+          case "$HEAD_REF" in
+            task/T-112|task/T-112-*) required=1 ;;
+            task/T-208|task/T-208-*) required=2 ;;
+            task/T-306|task/T-306-*) required=3 ;;
+          esac
+          for phase in 1 2 3; do
+            if [[ -d tests/e2e/phase$phase ]] && (( phase > required )); then required=$phase; fi
+          done
+          if (( required == 0 )); then exit 0; fi
+          export BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
+          pnpm db:migrate
+          pnpm exec playwright install --with-deps chromium
+          for ((phase=1; phase<=required; phase++)); do
+            pnpm exec playwright test "tests/e2e/phase$phase/" --forbid-only
+          done
