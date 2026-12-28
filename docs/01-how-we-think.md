@@ -23,7 +23,7 @@ the bank and what may move next? (c) What did we order and has the client paid?
 | Cost 14,000 | work consumed | Bank cash 55,000 | money held |
 | Commitment | ordered, unbilled | Forecast | a plan, never a fact |
 
-**2. Actors.** Manager (own projects), Finance (all, approves), Director (approved totals, read only).
+**2. Actors.** See [docs/05-access.md](05-access.md) for the authoritative matrix (4 roles: Employee, Project Manager, Finance, Director — including conditional Director self-approval and separated `bank.transactions.read`). Note: both source PDFs (p03) describe 3 roles with a read-only Director; confirm with the lead before launch if the policy changes.
 
 **3-4. Records and states.**
 - Project: draft > submitted > active > complete

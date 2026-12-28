@@ -5,11 +5,11 @@ Break one and the PR is closed. No exceptions, no "just this once", no deadline 
 
 ## Teamwork
 
-1. [M] Claim before coding. One active task per person in the board CLI. CI checks review owner and branch. [R] Recheck current claims and prerequisites at merge. Direct board writers are trusted.
-2. [M] Change only your task's paths. Protected files change only on `lead/` branches.
+1. [M] Claim before coding. One active task per person in the board CLI (`review` frees the active slot). CI checks review owner and branch. [R] Recheck current claims and prerequisites at merge. Direct board writers are trusted.
+2. [M] Change only your task's paths (on `task/T-xxx-...`). Protected files change only on `lead/` branches.
 3. [M] Never push to main. Every change is a PR with green CI and one human approval.
 4. [M] Never force push, rebase shared work, skip hooks or delete tests.
-5. [M] Finishing a task writes a handoff to STATUS.md. [R] Stopping mid-task does too (`pnpm task note`).
+5. [M] Finishing a task writes a handoff to `STATUS.md` on the `board` branch. [R] Stopping mid-task does too (`pnpm task note`).
 6. [R] PRs stay under ~400 changed lines (tests excluded). Split anything bigger.
 7. [R] You read and can explain every line your AI wrote. "The AI did it" is not an answer.
 8. [R] A claim silent for 48 hours shows STALE; the lead may release it.
@@ -30,7 +30,7 @@ Break one and the PR is closed. No exceptions, no "just this once", no deadline 
 ## Quality
 
 19. [R] A task is done only when its CHECK line from the spec is an automated test.
-20. [R] Phase gates (T-112, T-208, T-306) pass before the next phase merges.
+20. [R] Phase gates (T-112, T-208) pass before the next phase merges; T-306 is the final acceptance gate.
 21. [R] Words as well as colour for status; everything works with the keyboard.
 22. [R] A failed update keeps the last verified figures on screen with a warning and Retry.
 

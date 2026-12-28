@@ -6,6 +6,12 @@ export interface Clock {
 }
 
 const DAY = 86_400_000;
+const DUBAI_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Dubai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 const toUtc = (date: string) => Date.parse(`${date}T00:00:00Z`);
 
 export function businessDate(value: string): BusinessDate {
@@ -14,11 +20,17 @@ export function businessDate(value: string): BusinessDate {
   return value as BusinessDate;
 }
 
-export const dubaiDate = (instant: Date): BusinessDate =>
-  businessDate(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(instant));
+export function dubaiDate(instant: Date): BusinessDate {
+  if (!(instant instanceof Date) || Number.isNaN(instant.getTime())) throw new Error('Invalid instant');
+  const parts = DUBAI_FORMATTER.formatToParts(instant);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return businessDate(`${get('year')}-${get('month')}-${get('day')}`);
+}
 
-export const addDays = (date: BusinessDate, days: number): BusinessDate =>
-  businessDate(new Date(toUtc(date) + days * DAY).toISOString().slice(0, 10));
+export function addDays(date: BusinessDate, days: number): BusinessDate {
+  if (!Number.isInteger(days)) throw new Error(`days must be an integer: ${days}`);
+  return businessDate(new Date(toUtc(date) + days * DAY).toISOString().slice(0, 10));
+}
 
 export const daysOverdue = (due: BusinessDate, today: BusinessDate): number =>
   Math.max(0, Math.round((toUtc(today) - toUtc(due)) / DAY));
@@ -26,7 +38,10 @@ export const daysOverdue = (due: BusinessDate, today: BusinessDate): number =>
 export const systemClock: Clock = { now: () => new Date(), today: () => dubaiDate(new Date()) };
 
 /** For tests and practice data, which is dated 2027. */
-export const fixedClock = (date: string): Clock => ({
-  now: () => new Date(`${date}T08:00:00Z`),
-  today: () => businessDate(date),
-});
+export function fixedClock(date: string): Clock {
+  const valid = businessDate(date);
+  return {
+    now: () => new Date(`${valid}T08:00:00Z`),
+    today: () => valid,
+  };
+}

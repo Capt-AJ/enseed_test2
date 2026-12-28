@@ -1,0 +1,4 @@
+bank_id,target_type,target_ref,applied_date,amount
+F1,supplier_bill,RV-18,2027-02-03,4000.00
+F2,client_invoice,INV-001,2027-02-09,7000.00
+F4,client_invoice,INV-001,2027-02-18,5000.00

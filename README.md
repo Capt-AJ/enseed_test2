@@ -1,7 +1,7 @@
 # ENSEED finance dashboard: team starter kit
 
 Read in this order: `NON_NEGOTIABLES.md`, `docs/01-how-we-think.md`, `docs/02-architecture.md`,
-`docs/03-team-plan.md`, `docs/04-open-questions.md`.
+`docs/03-team-plan.md`, `docs/04-open-questions.md`, `docs/05-access.md`.
 
 This kit is the operating system for the build plus a small tested skeleton. The product features are NOT
 built yet: they are the 33 tasks in `tasks/tasks.json`.
@@ -14,12 +14,9 @@ Read [access decisions](docs/05-access.md) and [developer handoffs](docs/03-team
 Stage 1 is local preparation only. Wait for lead clearance before claiming work.
 
 1. Put two real GitHub handles in `.github/CODEOWNERS` and `tasks/tasks.json` ("leads").
-2. Create a PRIVATE repo in a GitHub organisation on the **Team** plan (on Free, private-repo rules are not enforced).
-3. ```
-   git init -b main && git add -A
-   git update-index --chmod=+x .githooks/pre-commit .githooks/pre-push
-   git commit -m "T-000: starter kit"
-   git remote add origin <repo-url> && git push -u origin main
+2. Confirm the PRIVATE repo in a GitHub organisation is on the **Team** plan (on Free, private-repo rules are not enforced).
+3. Run locally once the repo exists:
+   ```
    pnpm install          # installs git hooks
    pnpm task init        # creates the shared `board` branch
    ```
@@ -66,8 +63,3 @@ team until it merges, so it cannot lock anything. Read it with `pnpm board`; nev
 
 Claude Code: update to the latest version, accept the folder trust prompt, check `/hooks` lists two hooks.
 Shell commands can still write files past the edit hook; the commit check and CI catch those.
-
-
-
-
-test

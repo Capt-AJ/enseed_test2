@@ -1,0 +1,2 @@
+number,supplier,project_code,milestone_code,issue_date,complete_by,limit_amount,proof_required,linked_bill_ref,settlement_bank_id
+SO-001,ClearCheck,P-101,M1,2027-01-05,2027-01-19,4000.00,Signed check note,RV-18,F1

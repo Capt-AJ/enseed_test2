@@ -27,8 +27,8 @@ Stack: TypeScript strict, Next.js App Router, PostgreSQL + Drizzle, Zod, decimal
 ## Layout
 
 `src/modules/<projects|costs|cash|documents>/<feature>/`
-`domain.ts` pure rules · `api.ts` use cases (other modules may import these two only)
-`data.ts` queries (private) · `ui/` components (private) · `rules/` shared pure rules (importable) · `*.test.ts` next to the code
+`domain.ts` pure rules · `api.ts` use cases · `rules/` shared pure rules (other modules may import these three only)
+`data.ts` queries (private) · `ui/` components (private) · `*.test.ts` next to the code
 `src/app/` thin route files · `src/platform/` money, clock, permissions, audit · `src/ui/` shared controls
 Dependency direction: projects <- costs <- cash <- documents (left never imports right).
 No barrel `index.ts` files: they are merge-conflict magnets.

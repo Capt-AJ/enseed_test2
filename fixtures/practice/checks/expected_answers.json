@@ -1,0 +1,55 @@
+{
+  "note": "Expected comparison answers reconstructed from PDF page 28 (NOT imported transactions). Q14 tracks the official client pack.",
+  "currency": "AED",
+  "phase1_project_budget": {
+    "project_code": "P-101",
+    "client_fee": "60000.00",
+    "cost_budget": "40000.00",
+    "hours_limit": "200",
+    "approved_hours": "60",
+    "pending_hours": "4",
+    "hours_remaining": "140",
+    "labour_cost": "8000.00",
+    "software_cost": "1200.00",
+    "subcontractor_cost": "4000.00",
+    "other_cost": "800.00",
+    "total_cost": "14000.00",
+    "left_to_spend": "26000.00",
+    "milestones": {
+      "M1": "12000.00",
+      "M2": "30000.00",
+      "M3": "18000.00"
+    }
+  },
+  "phase2_company_cash": {
+    "january_opening": "50000.00",
+    "january_funding_in": "20000.00",
+    "january_client_receipts": "0.00",
+    "january_payments_out": "15000.00",
+    "january_closing_verified": "55000.00",
+    "forecast_closing": {
+      "2027-02": "50000.00",
+      "2027-03": "67000.00",
+      "2027-04": "72000.00"
+    },
+    "late_payment_preview_closing": {
+      "2027-02": "45000.00",
+      "2027-03": "67000.00",
+      "2027-04": "72000.00"
+    }
+  },
+  "phase3_documents": {
+    "service_order": "SO-001",
+    "service_order_amount": "4000.00",
+    "supplier_bill": "RV-18",
+    "supplier_settlement_bank_id": "F1",
+    "client_invoice": "INV-001",
+    "client_invoice_amount": "12000.00",
+    "receipt_matches": [
+      { "bank_id": "F2", "amount": "7000.00", "remaining_after": "5000.00" },
+      { "bank_id": "F4", "amount": "5000.00", "remaining_after": "0.00" }
+    ],
+    "february_closing_verified": "50000.00",
+    "forecast_variance": "0.00"
+  }
+}

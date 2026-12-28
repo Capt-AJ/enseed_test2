@@ -1,6 +1,6 @@
 # Architecture and decisions
 
-## Stack (decided; change only by lead with an entry in docs/decisions)
+## Stack (decided; change only by lead with an entry in `docs/decisions/`, created on the first decision PR)
 | Choice | Why | Rejected |
 |---|---|---|
 | One modular monolith, Next.js + TypeScript | one language, one deploy, transactions across money records | microservices; separate API + SPA |
@@ -9,7 +9,7 @@
 | decimal.js + numeric(19,4) | exact | floats |
 | @react-pdf/renderer | PDFs without a headless browser | Puppeteer |
 | Vitest + Playwright, Biome, dependency-cruiser | fast checks AI can run cheaply | unchecked conventions |
-| TypeScript 6, not 7 | conservative choice for tool compatibility; revisit after Phase 1 | |
+| TypeScript 6 (baseline) / 7.0.2 (PR #1, pending runtime verification) | PR #1 bumped TS to 7.0.2; verify full toolchain compatibility (`next`, `depcruise`, `drizzle-kit`, `vitest`) or pin back to 6 before kickoff | |
 | Files behind a storage interface | local disk in dev, object storage in production | files in the database |
 | Container in a UAE cloud region | likely residency expectation (confirm Q16) | decide at Phase 1 gate |
 
@@ -18,11 +18,11 @@
 Request path: page/server action > `api.ts` (validate, authorise, transaction) > `domain.ts` (rules) + `data.ts`.
 
 ## Data model (core tables; all have id, created_at, created_by)
-- platform: user(role), audit_event, idempotency_key(unique), file(sha256, storage_key)
+- platform: user(roles[], disabled, explicit_grants[], self_approval_grant), audit_event, idempotency_key(unique), file(sha256, storage_key; schema in `src/db/schema/files.ts`, T-111)
 - projects: client, project(unique lower(code), status, manager, fee, terms_days), budget_version(effective_from,
   hours_limit), budget_line(category), budget_request, milestone(unique project+code, share, fee, dates, status),
   schedule_version
-- costs: supplier, staff_rate(effective_from), time_entry(unique project+employee+date+version),
+- costs: supplier, employee, staff_rate(effective_from), time_entry(unique project+employee+date+version),
   cost_document(unique supplier+lower(reference)), cost_allocation(project|overhead, category, amount), commitment
 - cash: account, statement_import, bank_txn(unique account+bank_ref, immutable), allocation, settlement
   (bank_txn > bill|invoice, amount, reversed_by), transfer_pair, cash_item(unique source, expected_date),

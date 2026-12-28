@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.34.10",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "next dev",
@@ -15,10 +15,12 @@
     "typecheck": "tsc --noEmit",
     "arch": "depcruise src --config .dependency-cruiser.cjs",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "verify": "pnpm lint && pnpm typecheck && pnpm arch && pnpm test",
     "board": "node scripts/board.mjs show",
     "task": "node scripts/board.mjs",
     "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "prepare": "node scripts/setup-hooks.mjs"

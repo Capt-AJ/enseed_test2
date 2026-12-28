@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -48,11 +48,17 @@ jobs:
           PR_SHA: ${{ github.event.pull_request.head.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
+          git fetch -q origin +refs/heads/board:refs/remotes/origin/board || true
           git show "origin/$BASE_REF:scripts/guard.mjs" > "$RUNNER_TEMP/guard.mjs"
           node "$RUNNER_TEMP/guard.mjs" ci "origin/$BASE_REF"
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
       - run: pnpm build
+      - name: Run DB migrations when present
+        if: hashFiles('drizzle/*.sql') != ''
+        env:
+          DATABASE_URL: postgres://enseed:test@localhost:5432/enseed_test
+        run: pnpm db:migrate
       - name: Run all available phase gates and require the proposed gate
         env:
           HEAD_REF: ${{ github.head_ref }}
@@ -70,7 +76,7 @@ jobs:
           done
           if (( required == 0 )); then exit 0; fi
           export BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
-          pnpm db:migrate
+          if [[ -z "$(ls -A drizzle/*.sql 2>/dev/null || true)" ]]; then pnpm db:migrate; fi
           pnpm exec playwright install --with-deps chromium
           for ((phase=1; phase<=required; phase++)); do
             pnpm exec playwright test "tests/e2e/phase$phase/" --forbid-only

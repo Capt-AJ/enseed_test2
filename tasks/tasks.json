@@ -26,7 +26,8 @@
         "package.json",
         "pnpm-lock.yaml"
       ],
-      "accept": "Single-tenant Microsoft Entra ID. Enforce docs/05-access.md server-side; every write stores an audit row in the same transaction; a repeated idempotency key returns the first result"
+      "accept": "Single-tenant Microsoft Entra ID. Enforce docs/05-access.md server-side; every write stores an audit row in the same transaction; a repeated idempotency key returns the first result",
+      "ask": ["Q4", "Q11"]
     },
     {
       "id": "T-003",
@@ -127,7 +128,7 @@
       "deps": ["T-003"],
       "spec": ["p09", "p10", "p12"],
       "paths": ["src/platform/storage/**", "src/db/schema/files.ts", "drizzle/**"],
-      "accept": "Type and size checked; download re-checks permission; files are never overwritten"
+      "accept": "Type, content and size checked; unsafe files quarantined; private objects isolated; download re-checks permission; files are never overwritten"
     },
     {
       "id": "T-105",
@@ -136,7 +137,8 @@
       "deps": ["T-104", "T-111"],
       "spec": ["p09"],
       "paths": ["src/modules/costs/expenses/**", "src/app/projects/[code]/costs/**"],
-      "accept": "p09 CHECK; approve twice posts once. Test director-only self-approval with permission, reason and audit."
+      "accept": "p09 CHECK; approve twice posts once. Test director-only self-approval with permission, reason and audit.",
+      "ask": ["Q11"]
     },
     {
       "id": "T-106",
@@ -145,7 +147,8 @@
       "deps": ["T-105"],
       "spec": ["p10"],
       "paths": ["src/modules/costs/bills/**", "src/app/projects/[code]/costs/**"],
-      "accept": "p10 CHECK; duplicate supplier+reference blocked"
+      "accept": "p10 CHECK; duplicate supplier+reference blocked",
+      "ask": ["Q11"]
     },
     {
       "id": "T-107",
@@ -168,7 +171,8 @@
       "deps": ["T-107"],
       "spec": ["p11"],
       "paths": ["src/modules/projects/budget/**", "src/modules/costs/budget/**", "src/app/projects/[code]/budget/**"],
-      "accept": "p11 CHECK; earlier as-of dates use earlier version"
+      "accept": "p11 CHECK; earlier as-of dates use earlier version",
+      "ask": ["Q11"]
     },
     {
       "id": "T-109",
@@ -196,14 +200,15 @@
       "deps": ["T-101", "T-102", "T-103", "T-104", "T-105", "T-106", "T-107", "T-108", "T-109", "T-110", "T-111"],
       "spec": ["p07", "p12", "p28"],
       "paths": ["tests/e2e/phase1/**", "playwright.config.ts"],
-      "accept": "Fresh database: 40000 budget, 60 h, 14000 cost, 26000 left, every figure traceable"
+      "accept": "Fresh database: 40000 budget, 60 h, 14000 cost, 26000 left, every figure traceable",
+      "ask": ["Q14"]
     },
     {
       "id": "T-200",
       "title": "Phase 2 schema and migration",
       "lane": "L1",
       "deps": ["T-112", "T-201"],
-      "spec": ["p13", "p15", "p16", "p17", "p18"],
+      "spec": ["p13", "p14", "p15", "p16", "p17", "p18", "p19"],
       "paths": ["src/db/schema/cash.ts", "drizzle/**"],
       "accept": "Bank reference unique per account; one company payment per month and kind"
     },
@@ -244,7 +249,7 @@
       "spec": ["p17"],
       "paths": ["src/modules/cash/close/**", "src/app/company/close/**"],
       "accept": "p17 CHECK; 0.01 difference blocks close",
-      "ask": ["Q12"]
+      "ask": ["Q11", "Q12"]
     },
     {
       "id": "T-206",
@@ -272,14 +277,15 @@
       "deps": ["T-207"],
       "spec": ["p14", "p19", "p28"],
       "paths": ["tests/e2e/phase2/**"],
-      "accept": "55000 verified; 50000/67000/72000 traceable; discard preview restores"
+      "accept": "55000 verified; 50000/67000/72000 traceable; discard preview restores",
+      "ask": ["Q14"]
     },
     {
       "id": "T-300",
       "title": "Phase 3 schema and migration",
       "lane": "L1",
       "deps": ["T-208", "T-301"],
-      "spec": ["p20", "p21", "p23", "p24", "p25"],
+      "spec": ["p20", "p21", "p22", "p23", "p24", "p25", "p26"],
       "paths": ["src/db/schema/documents.ts", "drizzle/**"],
       "accept": "Document numbers unique; issued rows cannot be updated"
     },
@@ -295,7 +301,7 @@
         "src/app/projects/[code]/documents/orders/**"
       ],
       "accept": "p20 and p21 CHECK; issue twice gives one SO-001",
-      "ask": ["Q9", "Q10"]
+      "ask": ["Q9", "Q10", "Q11"]
     },
     {
       "id": "T-303",
@@ -303,7 +309,11 @@
       "lane": "L3",
       "deps": ["T-302"],
       "spec": ["p22"],
-      "paths": ["src/modules/documents/settlement/**", "src/app/projects/[code]/documents/settlement/**"],
+      "paths": [
+        "src/modules/documents/settlement/**",
+        "src/app/projects/[code]/documents/orders/**",
+        "src/app/projects/[code]/documents/settlement/**"
+      ],
       "accept": "p22 CHECK; no transient double count",
       "ask": ["Q9"]
     },
@@ -315,7 +325,7 @@
       "spec": ["p23", "p24"],
       "paths": ["src/modules/documents/invoices/**", "src/app/projects/[code]/documents/invoices/**"],
       "accept": "ENSEED issues official invoices. Require Q1 and Q2 sign-off before live issuance. p23 and p24 CHECK",
-      "ask": ["Q1", "Q2", "Q10"]
+      "ask": ["Q1", "Q2", "Q10", "Q11"]
     },
     {
       "id": "T-305",
@@ -323,7 +333,12 @@
       "lane": "L4",
       "deps": ["T-304"],
       "spec": ["p25", "p26"],
-      "paths": ["src/modules/documents/matching/**", "src/app/company/match/**"],
+      "paths": [
+        "src/modules/documents/matching/**",
+        "src/app/company/review/**",
+        "src/app/company/match/**",
+        "src/app/projects/[code]/documents/invoices/**"
+      ],
       "accept": "p25 and p26 CHECK"
     },
     {
@@ -333,7 +348,8 @@
       "deps": ["T-303", "T-305"],
       "spec": ["p27", "p28"],
       "paths": ["tests/e2e/phase3/**"],
-      "accept": "50000 February close; SO-001 to F1 and INV-001 to F2,F4; repeats create nothing"
+      "accept": "50000 February close; SO-001 to F1 and INV-001 to F2,F4; repeats create nothing",
+      "ask": ["Q14"]
     }
   ]
 }

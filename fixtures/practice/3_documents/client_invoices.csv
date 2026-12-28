@@ -1,0 +1,2 @@
+number,client,project_code,milestone_code,issue_date,due_date,amount,tax_amount,currency,status
+INV-001,Harbour Water,P-101,M1,2027-01-26,2027-02-09,12000.00,0.00,AED,paid

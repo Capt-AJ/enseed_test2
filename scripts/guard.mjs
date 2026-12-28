@@ -38,6 +38,13 @@ export const PROTECTED = [
   '.dependency-cruiser.cjs',
   'tsconfig.json',
   'pnpm-workspace.yaml',
+  'vitest.config.ts',
+  'next.config.ts',
+  'drizzle.config.ts',
+  'docker-compose.yml',
+  '.nvmrc',
+  '.gitignore',
+  '.gitattributes',
 ];
 
 export function globToRegExp(glob) {
@@ -77,15 +84,20 @@ const currentBranch = (cwd) => tryGit(['symbolic-ref', '--short', 'HEAD'], cwd);
 
 /** Returns a reason when `file` may not be changed on `branch`, otherwise null. */
 export function denyReason(file, branch, tasks) {
-  if (/(^|\/)\.env(\.(?!example$)[^/]+)?$/.test(file)) return `${file}: secrets are never committed or edited by AI`;
+  const normalized = file.replace(/\\/g, '/');
+  if (normalized.split('/').includes('..')) return `${file}: path traversal is blocked`;
+  if (/(^|\/)\.env(\.(?!example$)[^/]+)?$/.test(normalized))
+    return `${file}: secrets are never committed or edited by AI`;
   if (branch?.startsWith('lead/')) return null;
   const id = taskIdFromBranch(branch);
   if (!id) return `no task claimed (branch "${branch}"). Run: pnpm task next, then pnpm task start T-xxx`;
   const task = tasks.tasks.find((t) => t.id === id);
   if (!task) return `${id} is not in tasks/tasks.json`;
-  if (file.startsWith(`docs/decisions/${id}-`)) return null;
-  if (matches(file, PROTECTED)) return `${file} is protected. Run: pnpm task request "<what you need>"`;
-  if (matches(file, task.paths)) return null;
+  if (/^src\/modules\/.+\/index\.tsx?$/.test(normalized))
+    return `${file}: barrel index files are banned (AGENTS.md)`;
+  if (matches(normalized, PROTECTED)) return `${file} is protected. Run: pnpm task request "<what you need>"`;
+  if (normalized.startsWith(`docs/decisions/${id}-`)) return null;
+  if (matches(normalized, task.paths)) return null;
   return `${file} is outside ${id}. Another task may own it. Run: pnpm task request "<what you need>"`;
 }
 
@@ -97,13 +109,14 @@ function contentProblems(diff) {
       file = line.slice(6);
       continue;
     }
-    if (!line.startsWith('+') || !/\.(ts|tsx)$/.test(file)) continue;
+    if (!line.startsWith('+') || !/\.(ts|tsx|js|jsx|mjs)$/.test(file)) continue;
     const add = (why) => problems.push(`${file}: ${why}`);
     if (/@ts-ignore|@ts-nocheck|biome-ignore/.test(line)) add('silencing the checker is banned');
-    if (/\b(it|test|describe)\.(skip|only)\(/.test(line)) add('.skip/.only tests are banned');
-    if (file.startsWith('src/modules/')) {
-      if (/parseFloat\(/.test(line)) add('parseFloat is banned; use money()');
-      if (/new Date\(\)|Date\.now\(\)/.test(line)) add('read time from the injected Clock');
+    if (/\b(it|test|describe)(\.\w+)*\.(skip|only|skipIf)\s*\(|\b(xit|fit|xtest|xdescribe|fdescribe)\s*\(/.test(line))
+      add('.skip/.only tests are banned');
+    if (file.startsWith('src/') && !file.startsWith('src/platform/clock.ts') && !/\.test\.tsx?$/.test(file)) {
+      if (/\bparseFloat\s*\(/.test(line)) add('parseFloat is banned; use money()');
+      if (/\bnew\s+(?:globalThis\.)?Date\b|\bDate\.now\s*\(/.test(line)) add('read time from the injected Clock');
     }
   }
   return problems;
@@ -127,16 +140,16 @@ function fail(problems) {
 }
 
 const DANGEROUS = [
-  [/\bgit\b[^;&|]*\bpush\b[^;&|]*(\s--force|\s-f\b|\s--delete|\s\+\S)/, 'force push / remote delete'],
+  [/\bgit\b[^;&|]*\bpush\b[^;&|]*(\s--force|\s-\w*f\b|\s--delete|\s\+\S|\s:\S)/, 'force push / remote delete'],
   [/\bgit\b[^;&|]*--no-verify/, 'skipping hooks'],
-  [/\bgit\s+commit\b[^;&|]*\s-n\b/, 'skipping hooks'],
-  [/\bgit\s+reset\s+--hard/, 'git reset --hard destroys work'],
-  [/\bgit\s+clean\s+-\w*f/, 'git clean deletes untracked work'],
-  [/\bgit\s+(checkout\s+(--\s|\.)|restore\s+(?!--staged))/, 'discarding file changes'],
-  [/\bgit\s+rebase\b/, 'rebase rewrites history; merge origin/main instead'],
-  [/\bgit\s+(stash\s+(drop|clear)|branch\s+-D)/, 'deleting saved work'],
+  [/\bgit\b[^;&|]*\bcommit\b[^;&|]*\s-\w*n\b/, 'skipping hooks'],
+  [/\bgit\b[^;&|]*\breset\s+--hard/, 'git reset --hard destroys work'],
+  [/\bgit\b[^;&|]*\bclean\s+-\w*f/, 'git clean deletes untracked work'],
+  [/\bgit\b[^;&|]*\b(checkout\s+(--\s|\.)|restore\s+(?!--staged))/, 'discarding file changes'],
+  [/\bgit\b[^;&|]*\brebase\b/, 'rebase rewrites history; merge origin/main instead'],
+  [/\bgit\b[^;&|]*\b(stash\s+(drop|clear)|branch\s+-D)/, 'deleting saved work'],
   [/core\.hooksPath/, 'changing git hooks'],
-  [/\brm\s+-\w*(r\w*f|f\w*r)/, 'rm -rf'],
+  [/\brm\s+-\w*(r\w*f|f\w*r)|\brm\s+-r\s+-f\b|\brm\s+-f\s+-r\b/, 'rm -rf'],
   [/Remove-Item\b.*-Recurse/i, 'recursive delete'],
 ];
 
@@ -159,11 +172,14 @@ function runHook() {
   }
   const target = t.file_path ?? t.notebook_path;
   if (!target) return;
-  let dir = path.dirname(path.resolve(input.cwd ?? process.cwd(), target));
+  const absTarget = path.resolve(input.cwd ?? process.cwd(), target);
+  let dir = path.dirname(absTarget);
   while (!existsSync(dir) && dir !== path.dirname(dir)) dir = path.dirname(dir);
   const root = tryGit(['rev-parse', '--show-toplevel'], dir);
   if (!root) return; // outside any repository
-  const real = path.join(realpathSync(dir), path.relative(dir, path.resolve(input.cwd ?? process.cwd(), target)));
+  const real = existsSync(absTarget)
+    ? realpathSync(absTarget)
+    : path.join(realpathSync(dir), path.relative(dir, absTarget));
   const rel = path.relative(realpathSync(root), real).split(path.sep).join('/');
   const reason = denyReason(rel, currentBranch(root), loadTasks(root));
   if (reason) block(reason);
@@ -205,7 +221,7 @@ function runCi(baseRef) {
   if (ACTOR === 'dependabot[bot]') {
     const bad = git([...range, '--name-only'])
       .split('\n')
-      .filter((f) => !/^(package\.json|pnpm-lock\.yaml|\.github\/workflows\/.+)$/.test(f));
+      .filter((f) => f && !/^(package\.json|pnpm-lock\.yaml)$/.test(f));
     return bad.length ? fail(bad) : undefined;
   }
   if (branch.startsWith('lead/') && !tasks.leads.includes(ACTOR))

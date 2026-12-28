@@ -64,13 +64,13 @@ function clash(s, task) {
   }
   return null;
 }
-/** A task in review is finished once a "T-xxx: ..." commit is on main. */
+/** A task in review is finished once a "T-xxx: ..." commit is on main (first-parent, matching guard.mjs). */
 function syncMerged(s) {
-  const subjects = (tryGit('log', 'origin/main', '--format=%s') ?? '').split('\n');
+  const subjects = (tryGit('log', '--first-parent', 'origin/main', '--format=%s') ?? '').split('\n');
   for (const [id, c] of Object.entries(s.claims)) {
     if (c.state === 'review' && subjects.some((x) => x.startsWith(`${id}: `))) {
       delete s.claims[id];
-      s.done.push(id);
+      if (!s.done.includes(id)) s.done.push(id);
     }
   }
   return s;
@@ -132,8 +132,8 @@ function update(message, change) {
       write(state, parent, message);
       return state;
     } catch (error) {
-      if (!/rejected|non-fast-forward|fetch first|cannot lock ref|failed to update/i.test(String(error.stderr)))
-        die(String(error.stderr));
+      const msg = error?.stderr ? String(error.stderr) : String(error?.message ?? error);
+      if (!/rejected|non-fast-forward|fetch first|cannot lock ref|failed to update/i.test(msg)) die(msg);
     }
   }
   return die('board is busy, try again');
@@ -152,17 +152,35 @@ const mine = (s, id) => {
 };
 const addHandoff = (s, id, n) => {
   s.handoffs.unshift({ id, who: me, at: now(), ...n });
-  s.handoffs.length = Math.min(s.handoffs.length, 30);
+  s.handoffs.length = Math.min(s.handoffs.length, 100);
 };
+
+function moduleAgentsFiles(paths) {
+  const files = new Set();
+  for (const p of paths) {
+    const mod = /^src\/modules\/([^/]+)\//.exec(p);
+    if (mod) files.add(`src/modules/${mod[1]}/AGENTS.md`);
+    if (p.startsWith('src/platform/')) files.add('src/platform/AGENTS.md');
+  }
+  return [...files].sort();
+}
 
 function brief(state, id) {
   const t = byId(id);
   const notes = state.handoffs.filter((h) => h.id === id || t.deps.includes(h.id)).slice(0, 3);
+  const readList = [
+    'docs/05-access.md',
+    ...t.spec.map((p) => `docs/spec/${p}.md`),
+    ...moduleAgentsFiles(t.paths),
+  ];
   return [
     `TASK ${t.id}: ${t.title}  (claimed by ${state.claims[id]?.who ?? 'nobody'})`,
-    `Read only: docs/05-access.md ${t.spec.map((p) => `docs/spec/${p}.md`).join(' ')}`,
+    `Read only: ${readList.join(' ')}`,
     `You may edit: ${t.paths.join(' ')}  docs/decisions/${t.id}-*.md`,
     `Accept when: ${t.accept}`,
+    ...(t.mergeAfter
+      ? [`Gate hold: PR may not merge until ${t.mergeAfter} has merged to main (Rule 20).`]
+      : []),
     ...(t.ask
       ? [`Use approved defaults and respect live-use holds (docs/04-open-questions.md): ${t.ask.join(', ')}`]
       : []),
@@ -213,6 +231,7 @@ switch (command) {
     break;
   }
   case 'start': {
+    if (!rest[0]) die('usage: pnpm task start T-xxx');
     if (!fetch()) die('cannot refresh task definitions');
     const t = byId(rest[0]);
     if (git(['status', '--porcelain'])) die('commit your current work first');
@@ -221,12 +240,17 @@ switch (command) {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 40);
-    const branch = `task/${t.id}-${slug}`;
+    let branch = `task/${t.id}-${slug}`;
     const s = update(`${t.id}: claimed by ${me}`, (st) => {
       if (done(st, t.id)) die(`${t.id} is already done`);
       const held = st.claims[t.id];
       if (held?.state === 'review') die('already in review. Switch to the branch and repeat finish for revisions');
       if (held && held.who !== me) die(`${t.id} is claimed by ${held.who}`);
+      if (held && held.who === me) {
+        branch = held.branch;
+        held.updated = now();
+        return;
+      }
       const other = Object.entries(st.claims).find(([id, c]) => id !== t.id && c.who === me && c.state === 'active');
       if (other) die(`finish or release ${other[0]} first (one active task per person)`);
       const missing = t.deps.filter((d) => !done(st, d));
@@ -245,7 +269,7 @@ switch (command) {
     const id = branchTask() ?? die('switch to your task branch');
     const n = note(rest);
     update(`${id}: note`, (s) => {
-      Object.assign(mine(s, id), { updated: now(), state: 'active' });
+      Object.assign(mine(s, id), { updated: now() });
       addHandoff(s, id, n);
     });
     console.log('noted');
@@ -253,8 +277,17 @@ switch (command) {
   }
   case 'finish': {
     const id = branchTask() ?? die('switch to your task branch');
+    const current = tryGit('symbolic-ref', '--short', 'HEAD') ?? '';
     const n = note(rest);
     if (git(['status', '--porcelain'])) die('commit everything first');
+    if (!fetch()) die('cannot reach origin to verify your claim');
+    const pre = syncMerged(read() ?? die('no board yet: lead runs "pnpm task init"'));
+    const claim = mine(pre, id);
+    if (claim.branch !== current) die(`current branch "${current}" differs from claimed branch "${claim.branch}"`);
+    const task = byId(id);
+    if (task.mergeAfter && !done(pre, task.mergeAfter)) {
+      console.warn(`board: note — ${id} cannot merge until gate ${task.mergeAfter} merges (Rule 20).`);
+    }
     console.log('running pnpm verify ...');
     try {
       execFileSync('pnpm', ['verify'], { stdio: 'inherit', shell: process.platform === 'win32' });
@@ -262,11 +295,12 @@ switch (command) {
       die('verify failed: fix it, or use "pnpm task note" to hand over unfinished work');
     }
     git(['push', '-q', '-u', 'origin', 'HEAD']);
+    const headSha = git(['rev-parse', 'HEAD']);
     update(`${id}: ready for review`, (s) => {
-      Object.assign(mine(s, id), { updated: now(), state: 'review', sha: git(['rev-parse', 'HEAD']) });
+      Object.assign(mine(s, id), { updated: now(), state: 'review', sha: headSha });
       addHandoff(s, id, n);
     });
-    console.log(`Pushed. Open a PR titled "${id}: ${byId(id).title}".`);
+    console.log(`Pushed. Open a PR titled "${id}: ${task.title}". Re-run CI if it started before the board update.`);
     break;
   }
   case 'release': {
@@ -274,12 +308,17 @@ switch (command) {
     if (!id || !why.length) die('usage: pnpm task release T-xxx "reason" [--force]');
     update(`${id}: released by ${me}`, (s) => {
       const c = s.claims[id] ?? die(`${id} is not claimed`);
-      if (force && !tasks.leads.includes(me)) die('only a configured lead may force release');
-      if (c.who !== me && !force) die(`${id} belongs to ${c.who}; ask them. A lead may add --force`);
+      if (c.who !== me && (!force || !tasks.leads.includes(me)))
+        die(force ? 'only a configured lead may force release' : `${id} belongs to ${c.who}; ask them. A lead may add --force`);
       if (c.state === 'review') {
-        const open = execFileSync('gh', ['pr', 'list', '--head', c.branch, '--state', 'open', '--json', 'number'], {
-          encoding: 'utf8',
-        });
+        let open;
+        try {
+          open = execFileSync('gh', ['pr', 'list', '--head', c.branch, '--state', 'open', '--json', 'number'], {
+            encoding: 'utf8',
+          });
+        } catch {
+          die('could not check open PRs with gh; verify manually before releasing');
+        }
         if (JSON.parse(open).length) die('close the open PR before releasing a review claim');
       }
       delete s.claims[id];
@@ -297,9 +336,13 @@ switch (command) {
     break;
   }
   case 'resolve': {
+    if (!tasks.leads.includes(me)) die('only a configured lead may resolve requests');
     const n = Number(rest[0]);
+    if (!Number.isInteger(n) || n <= 0) die('usage: pnpm task resolve <positive integer>');
     update(`request #${n} resolved`, (s) => {
+      const before = s.requests.length;
       s.requests = s.requests.filter((r) => r.n !== n);
+      if (s.requests.length === before) die(`request #${n} not found`);
     });
     console.log('resolved');
     break;

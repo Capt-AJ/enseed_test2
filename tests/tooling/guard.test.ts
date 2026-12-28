@@ -11,9 +11,12 @@ describe('scope guard', () => {
     expect(deny('src/app/projects/[code]/page.tsx')).toBeNull();
     expect(deny('src/app/projects/c/page.tsx')).not.toBeNull();
   });
-  it("blocks others' files, protected files, secrets and unclaimed work", () => {
+  it("blocks others' files, protected files, barrel files, traversal, secrets and unclaimed work", () => {
     expect(deny('src/modules/costs/time/api.ts')).toMatch(/outside/);
     expect(deny('src/modules/projects/list/AGENTS.md')).toMatch(/protected/);
+    expect(deny('src/modules/projects/list/index.ts')).toMatch(/barrel/);
+    expect(deny('vitest.config.ts')).toMatch(/protected/);
+    expect(deny('../outside.ts')).toMatch(/traversal/);
     expect(deny('.env.local', 'lead/x')).toMatch(/secrets/);
     expect(deny('src/x.ts', 'main')).toMatch(/no task/);
   });
